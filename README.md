@@ -2,3 +2,5 @@ Esta é uma Web API que segue o padrão REST em processo de implementação. Bas
 Esta API consiste num sistema de Gestão de Estudantes. Posteriormente tratarei das requisições http ao longo do do desenvolvimento da API.
 A SGBD utilizada durante o processo de documentação foi o MySQL.
 Documentada com o Swagger e Postman.
+
+Em construção...
