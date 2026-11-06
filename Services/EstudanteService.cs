@@ -7,6 +7,16 @@ using StudentAPI.Repositories;
 
 namespace StudentAPI.Services;
 
+/*
+
+    Task<IEnumerable<Estudante>> FindAll();
+    Task<Estudante?> Find(int id);
+    Task<Estudante?> Create(Estudante estudante);
+    Task<Estudante?> Update(int id, Estudante estudante);
+    Task<bool> Delete(int id); 
+
+*/
+
 public class EstudanteService : IEstudanteService
 {
     private readonly IEstudanteRepository _estudanteRepository;
@@ -17,25 +27,22 @@ public class EstudanteService : IEstudanteService
 
     public Task<Estudante?> AtualizarAsync(int id, Estudante estudante)
     {
-        if (estudante == null)
-            return Task.FromResult<Estudante?>(null);
-
         return Task.FromResult<Estudante?>(estudante);
     }
 
-    public Task<Estudante?> BuscarPorIdAsync(int id)
+    public async Task<Estudante?> BuscarPorIdAsync(int id)
     {
-        throw new NotImplementedException();
+        return  await _estudanteRepository.Find(id);
     }
 
-    public Task<Estudante?> CriarAsync(Estudante estudante)
+    public async Task<Estudante?> CriarAsync(Estudante estudante)
     {
-        throw new NotImplementedException();
+        return await _estudanteRepository.Create(estudante);
     }
 
-    public Task<bool> EliminarAsync(int id)
+    public async Task<bool> EliminarAsync(int id)
     {
-        throw new NotImplementedException();
+        return await _estudanteRepository.Delete(id);
     }
 
     public async Task<IEnumerable<Estudante>> ListarTodosAsync()
