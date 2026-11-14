@@ -1,97 +1,97 @@
-using System.Linq.Expressions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using StudentAPI.Models;
 using StudentAPI.Services;
 
 namespace StudentAPI.Controllers;
-    [Route("api/[controller]")]
-    [ApiController]
-    public class EstudanteController : ControllerBase
-    {
-        private readonly IEstudanteService estudanteService;
-        public EstudanteController(IEstudanteService _estudanteService)
-    {
-        estudanteService = _estudanteService;     
-    }
-        
-        [HttpGet]
-        public async Task<ActionResult <IEnumerable<Estudante>>> Get()
-        {
-            var estudantes = await estudanteService.ListarTodosAsync();
-            return Ok(estudantes);
 
+[Route("api/[controller]")]
+[ApiController]
+public sealed class EstudanteController : ControllerBase
+{
+    private readonly IEstudanteService _estudanteService;
+    private readonly ILogger<EstudanteController> _logger;
+
+    public EstudanteController(
+        IEstudanteService estudanteService,
+        ILogger<EstudanteController> logger)
+    {
+        _estudanteService = estudanteService;
+        _logger = logger;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<Estudante>>> Get(CancellationToken cancellationToken)
+    {
+        var estudantes = await _estudanteService.ListarTodosAsync(cancellationToken);
+        return Ok(estudantes);
+    }
+
+    [HttpGet("{id:int}", Name = "GetEstudante")]
+    public async Task<ActionResult<Estudante>> Get(int id, CancellationToken cancellationToken)
+    {
+        var estudante = await _estudanteService.BuscarPorIdAsync(id, cancellationToken);
+        if (estudante is null)
+        {
+            _logger.LogWarning("Estudante {EstudanteId} não encontrado.", id);
+            return NotFound("Estudante não encontrado.");
         }
 
-        [HttpGet("{id:int}", Name = "GetEstudante")]
-        public async Task <ActionResult<Estudante>> Get (int id){
-        var estudante = await estudanteService.BuscarPorIdAsync(id);
-            if(estudante is null) 
-                return NotFound("Estudante não encontrado");
-                return Ok(estudante);
+        return Ok(estudante);
     }
+
     [HttpPost]
-    public async Task<ActionResult> Post (Estudante estudante)
+    public async Task<ActionResult<Estudante>> Post(
+        [FromBody] Estudante estudante,
+        CancellationToken cancellationToken)
     {
-        if(estudante is null) return BadRequest("Dados inválidos");
-        try
+        if (estudante is null)
         {
-           var e = await estudanteService.CriarAsync(estudante);
-           if (e is null) return Problem(
-            detail: "Não possível registrar o estudante no Sistema.",
-            statusCode: 500,
-            title: "Falha na Criação"
-           );
-           return new CreatedAtRouteResult ("GetEstudante", new {id = e.Id}, e);
+            return BadRequest("Dados inválidos.");
         }
-        catch(Exception)
-        {
 
-            return Problem(
-                detail: "Ocorreu um erro interno ao tentar processar o registro",
-                statusCode: 500,
-                title: "Erro Interno"
-            );
-            
-        }
-    
+        var estudanteCriado = await _estudanteService.CriarAsync(estudante, cancellationToken);
+        _logger.LogInformation("Estudante {EstudanteId} criado.", estudanteCriado.Id);
 
+        return CreatedAtRoute("GetEstudante", new { id = estudanteCriado.Id }, estudanteCriado);
     }
 
     [HttpPut("{id:int}")]
-public async Task <ActionResult> Put (int id, Estudante estudante)
+    public async Task<ActionResult<Estudante>> Put(
+        int id,
+        [FromBody] Estudante estudante,
+        CancellationToken cancellationToken)
     {
-        if(estudante is null) return BadRequest("Dados Inválidos");
-        try
+        if (estudante is null)
         {
-            var e = await estudanteService.AtualizarAsync(id, estudante);
-            if(e is null)
-            return Problem(
-              detail: "Erro ao atualizar",
-              statusCode: 500,
-              title: "Erro de Servidor"  
-            );
-            else return Ok(e);
+            return BadRequest("Dados inválidos.");
         }
-        catch(Exception)
-        {
-            return Problem(
-                detail: "Erro ao atualizar",
-                statusCode: 500,
-                title: "Erro de Servidor"
 
-            );
+        if (id != estudante.Id)
+        {
+            return BadRequest("O ID do percurso deve corresponder ao ID do estudante.");
         }
+
+        var estudanteAtualizado = await _estudanteService.AtualizarAsync(id, estudante, cancellationToken);
+        if (estudanteAtualizado is null)
+        {
+            _logger.LogWarning("Não foi possível atualizar o estudante {EstudanteId}: não encontrado.", id);
+            return NotFound("Estudante não encontrado.");
+        }
+
+        return Ok(estudanteAtualizado);
     }
-
 
     [HttpDelete("{id:int}")]
-public async Task <ActionResult>  Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var e = await estudanteService.EliminarAsync(id);
-        if(!e) return NotFound("Estudante não encontrado.");
-        else return Ok("Estudante removido com sucesso.");
+        var removido = await _estudanteService.EliminarAsync(id, cancellationToken);
+        if (!removido)
+        {
+            _logger.LogWarning("Não foi possível remover o estudante {EstudanteId}: não encontrado.", id);
+            return NotFound("Estudante não encontrado.");
+        }
 
+        _logger.LogInformation("Estudante {EstudanteId} removido.", id);
+        return NoContent();
     }
-    }
+}

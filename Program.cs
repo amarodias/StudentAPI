@@ -1,40 +1,41 @@
 using System.Text.Json.Serialization;
-using StudentAPI.Context;
-using StudentAPI.Services;
 using Microsoft.EntityFrameworkCore;
+using StudentAPI.Context;
 using StudentAPI.Filters;
-
+using StudentAPI.Repositories;
+using StudentAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-Console.WriteLine(builder.Configuration.GetConnectionString("DefaultConnection"));
-
-// Add services to the container.
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.PropertyNamingPolicy = null;
 });
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
 builder.Services.AddOpenApi();
-string? ConnectionStringMySQL = builder.Configuration.GetConnectionString("DefaultConnection");
-builder.Services.AddDbContext<StudentAPI.Context.AppDbContext>(options =>
-    options.UseMySql(
-        ConnectionStringMySQL,
-        ServerVersion.AutoDetect(ConnectionStringMySQL)
-    ));
-builder.Services.AddTransient<IEstudanteService, EstudanteService>();
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("A connection string 'DefaultConnection' não está configurada.");
+}
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+builder.Services.AddScoped<IEstudanteRepository, EstudanteRepository>();
+builder.Services.AddScoped<IEstudanteService, EstudanteService>();
 builder.Services.AddTransient<ICursoService, CursoService>();
 builder.Services.AddTransient<IDisciplinaService, DisciplinaService>();
- builder.Services.AddTransient<IMatriculaService, MatriculaService>();
- builder.Services.AddScoped<ApiLoggingFilter>();
+builder.Services.AddTransient<IMatriculaService, MatriculaService>();
+builder.Services.AddScoped<ApiLoggingFilter>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-        app.UseExceptionHandler("/Error");
-        app.UseHsts();
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {
@@ -44,9 +45,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

@@ -1,52 +1,47 @@
-using System;
-using System.Runtime.CompilerServices;
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Context;
 using StudentAPI.Models;
 using StudentAPI.Repositories;
 
 namespace StudentAPI.Services;
 
-/*
-
-    Task<IEnumerable<Estudante>> FindAll();
-    Task<Estudante?> Find(int id);
-    Task<Estudante?> Create(Estudante estudante);
-    Task<Estudante?> Update(int id, Estudante estudante);
-    Task<bool> Delete(int id); 
-
-*/
-
-public class EstudanteService : IEstudanteService
+public sealed class EstudanteService : IEstudanteService
 {
     private readonly IEstudanteRepository _estudanteRepository;
+
     public EstudanteService(IEstudanteRepository estudanteRepository)
     {
         _estudanteRepository = estudanteRepository;
     }
 
-    public Task<Estudante?> AtualizarAsync(int id, Estudante estudante)
+    public Task<IEnumerable<Estudante>> ListarTodosAsync(CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<Estudante?>(estudante);
+        return _estudanteRepository.FindAll(cancellationToken);
     }
 
-    public async Task<Estudante?> BuscarPorIdAsync(int id)
+    public Task<Estudante?> BuscarPorIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return  await _estudanteRepository.Find(id);
+        return _estudanteRepository.Find(id, cancellationToken);
     }
 
-    public async Task<Estudante?> CriarAsync(Estudante estudante)
+    public Task<Estudante> CriarAsync(Estudante estudante, CancellationToken cancellationToken = default)
     {
-        return await _estudanteRepository.Create(estudante);
+        ArgumentNullException.ThrowIfNull(estudante);
+        return _estudanteRepository.Create(estudante, cancellationToken);
     }
 
-    public async Task<bool> EliminarAsync(int id)
+    public Task<Estudante?> AtualizarAsync(int id, Estudante estudante, CancellationToken cancellationToken = default)
     {
-        return await _estudanteRepository.Delete(id);
+        ArgumentNullException.ThrowIfNull(estudante);
+
+        if (id != estudante.Id)
+        {
+            return Task.FromResult<Estudante?>(null);
+        }
+
+        return _estudanteRepository.Update(id, estudante, cancellationToken);
     }
 
-    public async Task<IEnumerable<Estudante>> ListarTodosAsync()
+    public Task<bool> EliminarAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _estudanteRepository.FindAll();
+        return _estudanteRepository.Delete(id, cancellationToken);
     }
 }
