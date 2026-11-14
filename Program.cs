@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using StudentAPI.Context;
 using StudentAPI.Filters;
@@ -25,9 +24,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IEstudanteRepository, EstudanteRepository>();
 builder.Services.AddScoped<IEstudanteService, EstudanteService>();
-builder.Services.AddTransient<ICursoService, CursoService>();
-builder.Services.AddTransient<IDisciplinaService, DisciplinaService>();
-builder.Services.AddTransient<IMatriculaService, MatriculaService>();
+builder.Services.AddScoped<ICursoService, CursoService>();
+builder.Services.AddScoped<IDisciplinaService, DisciplinaService>();
+builder.Services.AddScoped<IMatriculaService, MatriculaService>();
 builder.Services.AddScoped<ApiLoggingFilter>();
 
 var app = builder.Build();

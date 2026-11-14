@@ -1,78 +1,77 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using StudentAPI.Context;
 using StudentAPI.Models;
 using StudentAPI.Services;
-using Microsoft.EntityFrameworkCore;
-using System.Runtime.CompilerServices;
-using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace StudentAPI.Controllers;
-    [Route("api/[controller]")]
-    [ApiController]
-    //Métodos Actions Assíncronos para CursoController
-    public class CursoController : ControllerBase{ 
-        private readonly ICursoService  _cursoService;
-        public CursoController(ICursoService  cursoService)
+
+[Route("api/[controller]")]
+[ApiController]
+public sealed class CursoController : ControllerBase
+{
+    private readonly ICursoService _cursoService;
+    private readonly ILogger<CursoController> _logger;
+
+    public CursoController(ICursoService cursoService, ILogger<CursoController> logger)
     {
-         _cursoService = cursoService ;
-        
+        _cursoService = cursoService;
+        _logger = logger;
     }
 
-        [HttpGet]
-        public async Task<ActionResult <IEnumerable<Curso>>> Get()
-        {  
-           var cursos = await _cursoService.ListarCursosAsync();
-           if(cursos is null) return NotFound("Não há cursos disponíveis");
-           return Ok(cursos);
-        }
-
-        [HttpGet("{id:int}", Name = "ObterCurso")]
-        public async Task<ActionResult<Curso>> Get(int id)
-        {
-            var curso = await _cursoService.ObterCursoPeloIdAsync(id);
-            if (curso is null) return NotFound("O curso não existe");
-            return Ok(curso);
-        }
-
-        [HttpPost]
-        public async Task<ActionResult> Post (Curso curso)
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<Curso>>> Get(CancellationToken cancellationToken)
     {
-        if (curso is null) return BadRequest("Dados inválidos");
-        try
+        return Ok(await _cursoService.ListarCursosAsync(cancellationToken));
+    }
+
+    [HttpGet("{id:int}", Name = "ObterCurso")]
+    public async Task<ActionResult<Curso>> Get(int id, CancellationToken cancellationToken)
+    {
+        var curso = await _cursoService.ObterCursoPeloIdAsync(id, cancellationToken);
+        if (curso is null)
         {
-         var novo = await _cursoService.CriarAsync(curso);
-         if(novo is null) return Problem(
-            detail : "Erro ao criar",
-            statusCode: 500,
-            title: "Erro Interno de Servidor"
-         );
-         return new CreatedAtRouteResult ("ObterCurso", new{id = novo.Id}, novo);
-        }
-        catch (Exception)
-        {
-           return Problem(
-            detail : "Erro ao criar",
-            statusCode: 500,
-            title: "Erro Interno de Servidor"
-         ); 
+            _logger.LogWarning("Curso {CursoId} não encontrado.", id);
+            return NotFound("Curso não encontrado.");
         }
 
+        return Ok(curso);
     }
-    
+
+    [HttpPost]
+    public async Task<ActionResult<Curso>> Post([FromBody] Curso curso, CancellationToken cancellationToken)
+    {
+        var novoCurso = await _cursoService.CriarAsync(curso, cancellationToken);
+        _logger.LogInformation("Curso {CursoId} criado.", novoCurso.Id);
+        return CreatedAtRoute("ObterCurso", new { id = novoCurso.Id }, novoCurso);
+    }
+
     [HttpPut("{id:int}")]
-    public async Task<ActionResult> Put (int id, Curso curso)
+    public async Task<ActionResult<Curso>> Put(int id, [FromBody] Curso curso, CancellationToken cancellationToken)
     {
-        if (curso is null) return BadRequest("Dados Inválidos"); 
-        var atualizar = await _cursoService.AtualizarAsync(id, curso);
-        return Ok($"Curso de {atualizar?.Nome} atualizado");
+        if (id != curso.Id)
+        {
+            return BadRequest("O ID do percurso deve corresponder ao ID do curso.");
+        }
+
+        var cursoAtualizado = await _cursoService.AtualizarAsync(id, curso, cancellationToken);
+        if (cursoAtualizado is null)
+        {
+            _logger.LogWarning("Não foi possível atualizar o curso {CursoId}: não encontrado.", id);
+            return NotFound("Curso não encontrado.");
+        }
+
+        return Ok(cursoAtualizado);
     }
 
     [HttpDelete("{id:int}")]
-    public async Task <ActionResult> Delete (int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var Deletado = await _cursoService.EliminarAsync(id);
-        if(!Deletado) return NotFound("Curso não encontrado");
-        return Ok($"Curso de deletado");
+        if (!await _cursoService.EliminarAsync(id, cancellationToken))
+        {
+            _logger.LogWarning("Não foi possível remover o curso {CursoId}: não encontrado.", id);
+            return NotFound("Curso não encontrado.");
+        }
+
+        _logger.LogInformation("Curso {CursoId} removido.", id);
+        return NoContent();
     }
 }
