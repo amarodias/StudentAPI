@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 namespace StudentAPI.Models;
 
-public class Estudante
+public class Estudante : IEntity
 {
     [ Key ]
 public int Id { get; set; }

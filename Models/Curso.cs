@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace StudentAPI.Models;
 
-public class Curso
+public class Curso : IEntity
 {
 [Key]
 

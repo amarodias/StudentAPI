@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace StudentAPI.Models;
 
-public class Disciplina
+public class Disciplina : IEntity
 {
     [Key]
 public int Id { get; set; }

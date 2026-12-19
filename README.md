@@ -4,3 +4,14 @@ A SGBD utilizada durante o processo de documentação foi o MySQL.
 Documentada com o Swagger e Postman.
 
 Em construção...
+
+## Repositórios
+
+As entidades implementam `IEntity`, que define a chave inteira `Id`. O
+`GenericRepository<TEntity>` centraliza as operações CRUD usadas pelos modelos:
+`FindAll`, `Find`, `Create`, `Update` e `Delete`.
+
+Cada modelo possui uma interface e uma classe de repositório próprias, que
+herdam do repositório genérico. Operações específicas podem ser adicionadas à
+interface e à classe do modelo sem duplicar o CRUD comum. Os repositórios são
+registados por injeção de dependências em `Program.cs`.

@@ -1,35 +1,31 @@
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Context;
 using StudentAPI.Models;
+using StudentAPI.Repositories;
 
 namespace StudentAPI.Services;
 
 public sealed class CursoService : ICursoService
 {
-    private readonly AppDbContext _context;
+    private readonly ICursoRepository _cursoRepository;
 
-    public CursoService(AppDbContext context)
+    public CursoService(ICursoRepository cursoRepository)
     {
-        _context = context;
+        _cursoRepository = cursoRepository;
     }
 
     public async Task<IEnumerable<Curso>> ListarCursosAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Cursos.AsNoTracking().ToListAsync(cancellationToken);
+        return await _cursoRepository.FindAll(cancellationToken);
     }
 
     public Task<Curso?> ObterCursoPeloIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return _context.Cursos.AsNoTracking()
-            .FirstOrDefaultAsync(curso => curso.Id == id, cancellationToken);
+        return _cursoRepository.Find(id, cancellationToken);
     }
 
     public async Task<Curso> CriarAsync(Curso curso, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(curso);
-        await _context.Cursos.AddAsync(curso, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
-        return curso;
+        return await _cursoRepository.Create(curso, cancellationToken);
     }
 
     public async Task<Curso?> AtualizarAsync(int id, Curso curso, CancellationToken cancellationToken = default)
@@ -40,29 +36,11 @@ public sealed class CursoService : ICursoService
             return null;
         }
 
-        var cursoExistente = await _context.Cursos
-            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (cursoExistente is null)
-        {
-            return null;
-        }
-
-        cursoExistente.Nome = curso.Nome;
-        cursoExistente.Descricao = curso.Descricao;
-        await _context.SaveChangesAsync(cancellationToken);
-        return cursoExistente;
+        return await _cursoRepository.Update(id, curso, cancellationToken);
     }
 
     public async Task<bool> EliminarAsync(int id, CancellationToken cancellationToken = default)
     {
-        var curso = await _context.Cursos.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (curso is null)
-        {
-            return false;
-        }
-
-        _context.Cursos.Remove(curso);
-        await _context.SaveChangesAsync(cancellationToken);
-        return true;
+        return await _cursoRepository.Delete(id, cancellationToken);
     }
 }

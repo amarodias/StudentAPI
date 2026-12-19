@@ -1,35 +1,31 @@
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Context;
 using StudentAPI.Models;
+using StudentAPI.Repositories;
 
 namespace StudentAPI.Services;
 
 public sealed class DisciplinaService : IDisciplinaService
 {
-    private readonly AppDbContext _context;
+    private readonly IDisciplinaRepository _disciplinaRepository;
 
-    public DisciplinaService(AppDbContext context)
+    public DisciplinaService(IDisciplinaRepository disciplinaRepository)
     {
-        _context = context;
+        _disciplinaRepository = disciplinaRepository;
     }
 
     public async Task<IEnumerable<Disciplina>> ListarDisciplinaAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Disciplinas.AsNoTracking().ToListAsync(cancellationToken);
+        return await _disciplinaRepository.FindAll(cancellationToken);
     }
 
     public Task<Disciplina?> ObterPeloIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return _context.Disciplinas.AsNoTracking()
-            .FirstOrDefaultAsync(disciplina => disciplina.Id == id, cancellationToken);
+        return _disciplinaRepository.Find(id, cancellationToken);
     }
 
     public async Task<Disciplina> CriarAsync(Disciplina disciplina, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(disciplina);
-        await _context.Disciplinas.AddAsync(disciplina, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
-        return disciplina;
+        return await _disciplinaRepository.Create(disciplina, cancellationToken);
     }
 
     public async Task<Disciplina?> AtualizarAsync(int id, Disciplina disciplina, CancellationToken cancellationToken = default)
@@ -40,30 +36,11 @@ public sealed class DisciplinaService : IDisciplinaService
             return null;
         }
 
-        var disciplinaExistente = await _context.Disciplinas
-            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (disciplinaExistente is null)
-        {
-            return null;
-        }
-
-        disciplinaExistente.Nome = disciplina.Nome;
-        disciplinaExistente.CursoId = disciplina.CursoId;
-        await _context.SaveChangesAsync(cancellationToken);
-        return disciplinaExistente;
+        return await _disciplinaRepository.Update(id, disciplina, cancellationToken);
     }
 
     public async Task<bool> DeletarAsync(int id, CancellationToken cancellationToken = default)
     {
-        var disciplina = await _context.Disciplinas
-            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (disciplina is null)
-        {
-            return false;
-        }
-
-        _context.Disciplinas.Remove(disciplina);
-        await _context.SaveChangesAsync(cancellationToken);
-        return true;
+        return await _disciplinaRepository.Delete(id, cancellationToken);
     }
 }

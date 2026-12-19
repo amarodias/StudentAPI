@@ -1,35 +1,31 @@
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Context;
 using StudentAPI.Models;
+using StudentAPI.Repositories;
 
 namespace StudentAPI.Services;
 
 public sealed class MatriculaService : IMatriculaService
 {
-    private readonly AppDbContext _context;
+    private readonly IMatriculaRepository _matriculaRepository;
 
-    public MatriculaService(AppDbContext context)
+    public MatriculaService(IMatriculaRepository matriculaRepository)
     {
-        _context = context;
+        _matriculaRepository = matriculaRepository;
     }
 
     public async Task<IEnumerable<Matricula>> ListarMatriculasAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Matriculas.AsNoTracking().ToListAsync(cancellationToken);
+        return await _matriculaRepository.FindAll(cancellationToken);
     }
 
     public Task<Matricula?> ObterPeloIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return _context.Matriculas.AsNoTracking()
-            .FirstOrDefaultAsync(matricula => matricula.Id == id, cancellationToken);
+        return _matriculaRepository.Find(id, cancellationToken);
     }
 
     public async Task<Matricula> CriarAsync(Matricula matricula, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(matricula);
-        await _context.Matriculas.AddAsync(matricula, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
-        return matricula;
+        return await _matriculaRepository.Create(matricula, cancellationToken);
     }
 
     public async Task<Matricula?> AtualizarAsync(int id, Matricula matricula, CancellationToken cancellationToken = default)
@@ -40,31 +36,11 @@ public sealed class MatriculaService : IMatriculaService
             return null;
         }
 
-        var matriculaExistente = await _context.Matriculas
-            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (matriculaExistente is null)
-        {
-            return null;
-        }
-
-        matriculaExistente.Estado = matricula.Estado;
-        matriculaExistente.EstudanteId = matricula.EstudanteId;
-        matriculaExistente.DisciplinaId = matricula.DisciplinaId;
-        await _context.SaveChangesAsync(cancellationToken);
-        return matriculaExistente;
+        return await _matriculaRepository.Update(id, matricula, cancellationToken);
     }
 
     public async Task<bool> DeletarAsync(int id, CancellationToken cancellationToken = default)
     {
-        var matricula = await _context.Matriculas
-            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (matricula is null)
-        {
-            return false;
-        }
-
-        _context.Matriculas.Remove(matricula);
-        await _context.SaveChangesAsync(cancellationToken);
-        return true;
+        return await _matriculaRepository.Delete(id, cancellationToken);
     }
 }
